@@ -1,488 +1,265 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Controle de Ponto Inteligente</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Hora de Saída</title>
     <style>
-        /* Design System / Variáveis */
-        :root {
-            --bg-color: #f4f7f9;
-            --surface: #ffffff;
-            --primary: #0f172a;
-            --primary-hover: #1e293b;
-            --accent: #2563eb;
-            --text-main: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --border-focus: #93c5fd;
-            --radius-md: 10px;
-            --radius-lg: 16px;
-            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-            
-            --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
         body {
-            font-family: var(--font-stack);
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            font-family: Arial, sans-serif;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f4f4;
         }
-
-        /* Container Principal */
-        .app-container {
-            background-color: var(--surface);
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
             width: 100%;
-            max-width: 850px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-shadow: var(--shadow-md);
-            border-radius: var(--radius-lg);
+            box-sizing: border-box;
         }
-
-        /* Cabeçalho */
-        .app-header {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid var(--border);
-            background-color: var(--surface);
+        h1 {
+            text-align: center;
         }
-
-        .app-header h1 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--primary);
+        .form-group {
+            margin-bottom: 15px;
+            width: 100%;
         }
-
-        .app-body {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-        }
-
-        /* Painel de Formulário */
-        .form-panel {
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-            flex: 1;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .input-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
         label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-main);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            display: block;
+            margin-bottom: 5px;
         }
-
-        .badge {
-            font-size: 0.7rem;
-            background: var(--bg-color);
-            color: var(--text-muted);
-            padding: 0.2rem 0.5rem;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            font-weight: 500;
-        }
-
-        /* Ajustes Globais de Inputs */
-        input[type="time"], select {
+        input, select, button {
             width: 100%;
-            padding: 0.85rem 1rem;
-            font-size: 16px; /* 16px evita bugs de zoom automático no celular */
-            font-family: inherit;
-            color: var(--text-main);
-            background-color: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            outline: none;
-            transition: all 0.2s ease;
-            box-shadow: var(--shadow-sm);
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
         }
-
-        input[type="time"]:focus, select:focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--border-focus);
-        }
-
-        /* Melhoria de Design no Select (Lista Suspensa) */
-        select {
-            cursor: pointer;
-            appearance: none; /* Remove a seta feia padrão do navegador */
-            -webkit-appearance: none;
-            /* Desenha uma seta moderna usando SVG */
-            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-            background-repeat: no-repeat;
-            background-position: right 1rem top 50%;
-            background-size: 0.65rem auto;
-            padding-right: 2.5rem; /* Espaço para a seta não encostar no texto */
-        }
-
-        .divider {
-            height: 1px;
-            background-color: var(--border);
-            margin: 0.25rem 0;
-        }
-
-        /* Painel de Resultados (Dashboard) */
-        .result-panel {
-            background-color: var(--primary);
+        button {
+            margin-top: 15px;
+            border: none;
+            background-color: #4CAF50;
             color: white;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
         }
-
-        .result-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: var(--radius-md);
-            padding: 1.25rem;
-            margin-bottom: 1.25rem;
+        button:hover {
+            background-color: #45a049;
+        }
+        .info {
+            margin-top: 20px;
+            background-color: #e7f3fe;
+            padding: 10px;
+            border: 1px solid #b3d4fc;
+            border-radius: 4px;
+            width: 100%;
+            min-height: 100px;
+            box-sizing: border-box;
+        }
+        .info p {
+            margin: 5px 0;
+        }
+        .footer {
+            margin-top: 20px;
             text-align: center;
-        }
-
-        .result-card h2 {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-        }
-
-        .result-card .highlight {
-            font-size: 2.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: #ffffff;
-            line-height: 1;
-        }
-
-        .stats-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .stat-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.9rem;
-            border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
-            padding-bottom: 0.75rem;
-        }
-
-        .stat-item:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .stat-label {
-            color: #cbd5e1;
-        }
-
-        .stat-value {
-            font-weight: 600;
-            color: #f8fafc;
-        }
-
-        /* Créditos Restaurados e Estilizados */
-        .app-footer {
-            text-align: center;
-            margin-top: 2rem;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.4); /* Fica sutil para não brigar com as informações principais */
-            letter-spacing: 0.02em;
-        }
-
-        /* --- MEDIA QUERIES (Responsividade) --- */
-        @media (max-width: 767px) {
-            body {
-                background-color: var(--surface);
-                align-items: flex-start;
-            }
-            .app-container {
-                border-radius: 0;
-                box-shadow: none;
-                min-height: 100vh;
-            }
-            .result-panel {
-                border-radius: 1.5rem 1.5rem 0 0; 
-                padding-bottom: 2rem; 
-            }
-        }
-
-        @media (min-width: 768px) {
-            body {
-                padding: 2rem;
-            }
-            .app-body {
-                flex-direction: row;
-            }
-            .form-panel {
-                padding: 2.5rem;
-                flex: 3;
-            }
-            .result-panel {
-                padding: 2.5rem;
-                flex: 2;
-                justify-content: space-between; /* Empurra o footer para o final */
-            }
+            color: #666;
+            font-size: 14px;
+            width: 100%;
         }
     </style>
 </head>
-<body>
+<body onload="setDayFromBrazilTime()">
 
-    <main class="app-container">
-        <header class="app-header">
-            <h1>Controle de Ponto</h1>
-        </header>
+<div class="container">
+    <h1>Calculadora de Hora de Saída</h1>
+    <div class="form-group">
+        <label for="day-select">Selecione o dia (Automático: Dia atual em Brasília):</label>
+        <select id="day-select">
+            <option value="monday">Segunda</option>
+            <option value="tuesday">Terça</option>
+            <option value="wednesday">Quarta</option>
+            <option value="thursday">Quinta</option>
+            <option value="friday">Sexta</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="morning-start">Entrada da manhã:</label>
+        <input type="time" id="morning-start" value="07:30">
+    </div>
+    <div class="form-group">
+        <label for="morning-end">Saída da manhã:</label>
+        <input type="time" id="morning-end" value="12:00" onchange="suggestAfternoonStart()">
+    </div>
+    <div class="form-group">
+        <label for="afternoon-start">Entrada da tarde:</label>
+        <input type="time" id="afternoon-start" value="13:00">
+    </div>
+    <div class="form-group">
+        <label for="early-leave">Saída mais cedo:</label>
+        <input type="time" id="early-leave" value="00:00">
+    </div>
+    <div class="form-group">
+        <label for="late-leave">Saída mais tarde:</label>
+        <input type="time" id="late-leave" value="00:00">
+    </div>
+    <button onclick="calculateEndTime()">Calcular Saída da Tarde</button>
 
-        <div class="app-body">
-            <!-- Área de Inserção de Dados -->
-            <section class="form-panel">
-                <div class="input-group">
-                    <label for="day-select">Dia da Semana</label>
-                    <select id="day-select">
-                        <option value="monday">Segunda-feira</option>
-                        <option value="tuesday">Terça-feira</option>
-                        <option value="wednesday">Quarta-feira</option>
-                        <option value="thursday">Quinta-feira</option>
-                        <option value="friday">Sexta-feira</option>
-                    </select>
-                </div>
+    <div class="info" id="info">
+        <p id="info-text">Informações aparecerão aqui...</p>
+    </div>
+</div>
 
-                <div class="input-row">
-                    <div class="input-group">
-                        <label for="morning-start">Entrada</label>
-                        <input type="time" id="morning-start" value="07:30">
-                    </div>
-                    <div class="input-group">
-                        <label for="morning-end">Almoço</label>
-                        <input type="time" id="morning-end" value="12:00">
-                    </div>
-                </div>
+<div class="footer">
+    © 2024 Lucas Antonio
+</div>
 
-                <div class="input-group">
-                    <label for="afternoon-start">
-                        Retorno (Tarde)
-                        <span class="badge" id="lunch-duration-badge">Sugestão: 1h10m</span>
-                    </label>
-                    <input type="time" id="afternoon-start" value="13:10">
-                </div>
-
-                <div class="divider"></div>
-
-                <div class="input-row">
-                    <div class="input-group">
-                        <label for="early-leave">Saída Antecipada</label>
-                        <input type="time" id="early-leave" value="00:00">
-                    </div>
-                    <div class="input-group">
-                        <label for="late-leave">Hora Extra</label>
-                        <input type="time" id="late-leave" value="00:00">
-                    </div>
-                </div>
-            </section>
-
-            <!-- Área de Dashboard/Resultados -->
-            <aside class="result-panel">
-                <div>
-                    <div class="result-card">
-                        <h2>Saída Recomendada</h2>
-                        <div class="highlight" id="res-recommended">--:--</div>
-                    </div>
-                    
-                    <div class="stats-list">
-                        <div class="stat-item">
-                            <span class="stat-label">Horário oficial</span>
-                            <span class="stat-value" id="res-official">--:--</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Tempo de Almoço</span>
-                            <span class="stat-value" id="res-lunch">--h --m</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Total Trabalhado</span>
-                            <span class="stat-value" id="res-worked">--h --m</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Os Créditos do Autor -->
-                <footer class="app-footer">
-                    &copy; 2024 Lucas Antonio
-                </footer>
-            </aside>
-        </div>
-    </main>
-
-    <script>
-        const App = {
-            elements: {
-                daySelect: document.getElementById('day-select'),
-                morningStart: document.getElementById('morning-start'),
-                morningEnd: document.getElementById('morning-end'),
-                afternoonStart: document.getElementById('afternoon-start'),
-                earlyLeave: document.getElementById('early-leave'),
-                lateLeave: document.getElementById('late-leave'),
-                
-                resRecommended: document.getElementById('res-recommended'),
-                resOfficial: document.getElementById('res-official'),
-                resLunch: document.getElementById('res-lunch'),
-                resWorked: document.getElementById('res-worked')
-            },
-
-            init() {
-                this.setToday();
-                this.bindEvents();
-                this.calculate(); 
-            },
-
-            bindEvents() {
-                this.elements.morningEnd.addEventListener('change', () => {
-                    this.suggestAfternoonStart();
-                    this.calculate();
-                });
-
-                const inputs = [
-                    this.elements.daySelect, 
-                    this.elements.morningStart, 
-                    this.elements.afternoonStart, 
-                    this.elements.earlyLeave, 
-                    this.elements.lateLeave
-                ];
-
-                inputs.forEach(input => {
-                    input.addEventListener('input', () => this.calculate());
-                });
-            },
-
-            setToday() {
-                const now = new Date();
-                const formatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' });
-                const dayOfWeek = formatter.format(now).toLowerCase(); 
-                
-                const dayMap = {
-                    'segunda-feira': 'monday',
-                    'terça-feira': 'tuesday',
-                    'quarta-feira': 'wednesday',
-                    'quinta-feira': 'thursday',
-                    'sexta-feira': 'friday'
-                };
-
-                this.elements.daySelect.value = dayMap[dayOfWeek] || 'monday';
-            },
-
-            suggestAfternoonStart() {
-                const morningEndVal = this.elements.morningEnd.value;
-                if (!morningEndVal) return;
-
-                const morningEndTime = new Date(`1970-01-01T${morningEndVal}:00Z`);
-                const suggestedTime = new Date(morningEndTime.getTime() + 70 * 60 * 1000); 
-                this.elements.afternoonStart.value = this.formatTime(suggestedTime);
-            },
-
-            formatTime(dateObj) {
-                const h = String(dateObj.getUTCHours()).padStart(2, '0');
-                const m = String(dateObj.getUTCMinutes()).padStart(2, '0');
-                return `${h}:${m}`;
-            },
-
-            parseMinutes(timeString) {
-                if (!timeString) return 0;
-                const [hours, minutes] = timeString.split(':').map(Number);
-                return (hours * 60) + minutes;
-            },
-
-            calculate() {
-                const mStart = this.elements.morningStart.value;
-                const mEnd = this.elements.morningEnd.value;
-                const aStart = this.elements.afternoonStart.value;
-                const day = this.elements.daySelect.value;
-                
-                if (!mStart || !mEnd || !aStart) return;
-
-                const timeStart = new Date(`1970-01-01T${mStart}:00Z`);
-                const timeMidEnd = new Date(`1970-01-01T${mEnd}:00Z`);
-                const timeMidStart = new Date(`1970-01-01T${aStart}:00Z`);
-
-                if (timeMidStart <= timeMidEnd) {
-                    this.elements.resRecommended.textContent = "Erro";
-                    this.elements.resRecommended.style.color = "#f87171";
-                    return;
-                } else {
-                    this.elements.resRecommended.style.color = "#ffffff";
-                }
-
-                const STANDARD_START = new Date(`1970-01-01T07:30:00Z`);
-                const LUNCH_EXPECTED_MINUTES = 70; 
-                
-                let standardEndStr = ["monday", "tuesday", "wednesday"].includes(day) ? "17:20:00Z" : "17:15:00Z";
-                const STANDARD_END = new Date(`1970-01-01T${standardEndStr}`);
-
-                const morningDuration = (timeMidEnd - timeStart) / 60000;
-                const actualLunchDuration = (timeMidStart - timeMidEnd) / 60000;
-                
-                const morningDelay = (timeStart - STANDARD_START) / 60000;
-                const lunchDelay = actualLunchDuration - LUNCH_EXPECTED_MINUTES;
-                const totalDelay = morningDelay + lunchDelay;
-
-                const earlyLeaveMin = this.parseMinutes(this.elements.earlyLeave.value);
-                const lateLeaveMin = this.parseMinutes(this.elements.lateLeave.value);
-
-                const calculatedEndTime = new Date(STANDARD_END.getTime() + (totalDelay * 60000) - (earlyLeaveMin * 60000) + (lateLeaveMin * 60000));
-                const recommendedEndTime = new Date(calculatedEndTime.getTime() - (10 * 60000));
-
-                const afternoonDuration = (calculatedEndTime - timeMidStart) / 60000;
-                const totalWorked = morningDuration + afternoonDuration;
-
-                this.elements.resOfficial.textContent = this.formatTime(calculatedEndTime);
-                this.elements.resRecommended.textContent = this.formatTime(recommendedEndTime);
-                
-                const lunchH = Math.floor(actualLunchDuration / 60);
-                const lunchM = Math.round(actualLunchDuration % 60);
-                this.elements.resLunch.textContent = `${lunchH}h ${String(lunchM).padStart(2, '0')}m`;
-
-                const workH = Math.floor(totalWorked / 60);
-                const workM = Math.round(totalWorked % 60);
-                this.elements.resWorked.textContent = `${workH}h ${String(workM).padStart(2, '0')}m`;
-            }
-        };
-
-        window.addEventListener('DOMContentLoaded', () => {
-            App.init();
+<script>
+    /**
+     * Define o dia da semana atual no seletor de dia com base no fuso horário de Brasília (America/Sao_Paulo).
+     */
+    function setDayFromBrazilTime() {
+        const daySelect = document.getElementById('day-select');
+        
+        // Obter a data/hora atual formatada para o fuso horário de Brasília
+        const now = new Date();
+        const formatter = new Intl.DateTimeFormat('pt-BR', {
+            weekday: 'long', 
+            timeZone: 'America/Sao_Paulo'
         });
-    </script>
+        const dayOfWeek = formatter.format(now).toLowerCase(); // Ex: 'quinta-feira'
+        
+        let targetValue = '';
+
+        // Mapeia o nome do dia em português para o valor em inglês (que é usado na lógica de cálculo)
+        switch (dayOfWeek) {
+            case 'segunda-feira':
+                targetValue = 'monday';
+                break;
+            case 'terça-feira':
+                targetValue = 'tuesday';
+                break;
+            case 'quarta-feira':
+                targetValue = 'wednesday';
+                break;
+            case 'quinta-feira':
+                targetValue = 'thursday';
+                break;
+            case 'sexta-feira':
+                targetValue = 'friday';
+                break;
+            default: // Finais de semana
+                // Você pode optar por manter o dia selecionado (Segunda) ou desabilitar o cálculo.
+                // Aqui, mantemos o padrão 'monday' se for final de semana.
+                targetValue = 'monday'; 
+                break;
+        }
+
+        // Se o dia atual for um dos dias de trabalho válidos, pré-seleciona ele.
+        if (targetValue !== 'monday' || dayOfWeek.includes('segunda')) {
+             daySelect.value = targetValue;
+        }
+    }
+
+    // A lógica de suggestAfternoonStart e calculateEndTime permanece inalterada
+    // do último ajuste (uso do 'Z' para consistência nos cálculos de duração).
+    
+    function suggestAfternoonStart() {
+        const morningEnd = document.getElementById('morning-end').value;
+        if (morningEnd) {
+            const morningEndTime = new Date(`1970-01-01T${morningEnd}:00Z`);
+            const suggestedAfternoonStartTime = new Date(morningEndTime.getTime() + 60 * 60 * 1000);
+            
+            const hours = String(suggestedAfternoonStartTime.getUTCHours()).padStart(2, '0');
+            const minutes = String(suggestedAfternoonStartTime.getUTCMinutes()).padStart(2, '0');
+            
+            document.getElementById('afternoon-start').value = `${hours}:${minutes}`;
+        }
+    }
+
+    function calculateEndTime() {
+        const morningStart = document.getElementById('morning-start').value;
+        const morningEnd = document.getElementById('morning-end').value;
+        const afternoonStart = document.getElementById('afternoon-start').value;
+
+        // Adiciona 'Z' (Zulu/UTC) para garantir que todos os objetos Date sejam consistentes, 
+        // eliminando o fuso horário local do navegador do cálculo de duração.
+        const morningStartTime = new Date(`1970-01-01T${morningStart}:00Z`);
+        const morningEndTime = new Date(`1970-01-01T${morningEnd}:00Z`);
+        const afternoonStartTime = new Date(`1970-01-01T${afternoonStart}:00Z`);
+        
+        if (afternoonStartTime <= morningEndTime) {
+            alert("O horário de entrada da tarde não pode ser menor ou igual ao horário de saída da manhã.");
+            return;
+        }
+
+        const day = document.getElementById('day-select').value;
+        const earlyLeave = document.getElementById('early-leave').value;
+        const lateLeave = document.getElementById('late-leave').value;
+
+        const earlyLeaveTime = parseTime(earlyLeave);
+        const lateLeaveTime = parseTime(lateLeave);
+
+        const standardMorningStart = new Date(`1970-01-01T07:30:00Z`);
+        const morningDuration = (morningEndTime - morningStartTime) / (1000 * 60); // in minutes
+
+        const actualLunchDuration = (afternoonStartTime - morningEndTime) / (1000 * 60); // in minutes
+        const lunchDuration = 60;
+        const afternoonDelay = actualLunchDuration - lunchDuration; 
+
+        const eightHours = 8 * 60; // 8 hours in minutes
+        const remainingTime = eightHours - morningDuration; // Esta variável não é usada no cálculo final, mas mantida por consistência
+
+        let standardEndTime;
+        if (["monday", "tuesday", "wednesday"].includes(day)) {
+            standardEndTime = new Date(`1970-01-01T17:20:00Z`);
+        } else {
+            standardEndTime = new Date(`1970-01-01T17:15:00Z`);
+        }
+
+        const morningDelay = (morningStartTime - standardMorningStart) / (1000 * 60); // in minutes
+        const totalDelay = morningDelay + afternoonDelay;
+
+        const endTime = new Date(standardEndTime.getTime() + (totalDelay * 60 * 1000) - (earlyLeaveTime * 60 * 1000) + (lateLeaveTime * 60 * 1000));
+        const endTimeWithTolerance = new Date(endTime.getTime() - (10 * 60 * 1000)); // 10 minutes tolerance
+
+        const endHours = String(endTime.getUTCHours()).padStart(2, '0');
+        const endMinutes = String(endTime.getUTCMinutes()).padStart(2, '0');
+        const endHoursWithTolerance = String(endTimeWithTolerance.getUTCHours()).padStart(2, '0');
+        const endMinutesWithTolerance = String(endTimeWithTolerance.getUTCMinutes()).padStart(2, '0');
+
+        const afternoonEndTime = new Date(`1970-01-01T${endHours}:${endMinutes}:00Z`);
+        const afternoonDuration = (afternoonEndTime - afternoonStartTime) / (1000 * 60); // in minutes
+        const totalWorkedMinutes = morningDuration + afternoonDuration;
+
+        const totalWorkedHours = Math.floor(totalWorkedMinutes / 60);
+        const totalWorkedMinutesRemainder = Math.round(totalWorkedMinutes % 60); 
+
+        document.getElementById('info-text').innerHTML = `
+            <p>Hora de Almoço: ${Math.floor(actualLunchDuration / 60)}h ${Math.round(actualLunchDuration % 60)}min</p>
+            <p>Total de Horas Trabalhadas: ${totalWorkedHours}h ${totalWorkedMinutesRemainder}min</p>
+            <p>Hora de Saída (Sem Tolerância): ${endHours}:${endMinutes}</p>
+            <p>Hora de Saída (Com Tolerância): ${endHoursWithTolerance}:${endMinutesWithTolerance}</p>
+        `;
+
+        document.querySelector('.container').scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+    }
+
+    function parseTime(timeString) {
+        const [hours, minutes] = timeString.split(':').map(Number);
+        return (hours * 60) + minutes;
+    }
+</script>
+
 </body>
 </html>

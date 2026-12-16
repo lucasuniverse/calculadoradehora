@@ -2,25 +2,25 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Controle de Ponto Inteligente</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f5f7">
+    <title>Controle de Ponto Inteligente | 42h</title>
     <style>
         /* Design System / Variáveis */
         :root {
-            --bg-color: #f4f7f9;
+            color-scheme: light;
+            --bg-color: #f5f5f7;
             --surface: #ffffff;
-            --primary: #0f172a;
-            --primary-hover: #1e293b;
-            --accent: #2563eb;
-            --text-main: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --border-focus: #93c5fd;
-            --radius-md: 10px;
-            --radius-lg: 16px;
-            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-            
+            --panel: #f2f2f5;
+            --field: #fafafb;
+            --accent: #0066cc;
+            --accent-soft: #e8f2ff;
+            --text-main: #1d1d1f;
+            --text-muted: #626268;
+            --border: #dedee3;
+            --separator: #e4e4e8;
+            --border-focus: #0066cc26;
+            --shadow-md: 0 16px 48px -20px rgb(29 29 31 / .16), 0 2px 8px rgb(29 29 31 / .04);
             --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
@@ -42,574 +42,857 @@
             overflow-x: hidden;
         }
 
-        /* =======================================================
-           🚀 TELA DE ABERTURA (MARCA + ASSINATURA)
-           ======================================================= */
+        /* Abertura e microinteracoes da marca. */
         #splash-screen {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: var(--primary); 
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 9999;
-            transition: transform 0.85s cubic-bezier(0.85, 0, 0.15, 1), opacity 0.85s ease;
+            position: fixed; inset: 0; z-index: 9999;
+            display: grid; place-items: center; background: var(--bg-color);
+            opacity: 1; visibility: visible;
+            transition: opacity .24s ease, visibility .24s ease;
         }
-
-        .splash-hidden {
-            transform: translateY(-100%);
-            opacity: 0;
-            pointer-events: none;
+        #splash-screen[hidden] { display: none; }
+        #splash-screen.splash-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .splash-content { display: flex; flex-direction: column; align-items: center; }
+        .splash-emblem {
+            position: relative; width: 116px; height: 116px;
+            display: grid; place-items: center;
+            animation: emblem-in .38s cubic-bezier(.2,.8,.2,1) both;
         }
-
-        .splash-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        .splash-clock { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .clock-arc { stroke-dasharray: 94 235; stroke-dashoffset: 65; animation: clock-sweep 1.55s cubic-bezier(.2,.7,.3,1) both; }
+        .splash-mascot { width: 76px; height: 76px; display: block; }
+        .splash-content h2 { color: var(--text-main); font-size: 1.55rem; font-weight: 700; letter-spacing: -.035em; margin-top: 1rem; animation: intro-copy .35s ease .1s both; }
+        .splash-content p { color: var(--text-muted); font-size: .76rem; margin-top: .45rem; letter-spacing: .035em; animation: intro-copy .35s ease .17s both; }
+        .face-eye { transform-box: fill-box; transform-origin: center; }
+        .face-rest, .face-neutral { display: none; }
+        .splash-mascot .face-eye { animation: soft-blink .22s ease 1.12s both; }
+        @keyframes emblem-in { from {opacity: 0; transform: scale(.93);} to {opacity: 1; transform: scale(1);} }
+        @keyframes clock-sweep { from {stroke-dashoffset: 110; opacity: .35;} to {stroke-dashoffset: 0; opacity: 1;} }
+        @keyframes intro-copy { from {opacity: 0; transform: translateY(5px);} to {opacity: 1; transform: translateY(0);} }
+        @keyframes soft-blink { 0%,100% {transform: scaleY(1);} 48%,52% {transform: scaleY(.12);} }
+        /* O personagem surge de tras do painel, sem cobrir os dados. */
+        .result-wrap { position: relative; min-width: 0; display: flex; flex-direction: column; }
+        .mascot-stage {
+            position: relative; height: 83px; flex: 0 0 83px;
+            overflow: hidden; pointer-events: none; user-select: none;
         }
-
-        .splash-content svg {
-            opacity: 0;
-            transform: scale(0.5);
-            animation: 
-                bounceIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
-                float 3s ease-in-out infinite 0.8s;
+        .mascot-peek {
+            position: absolute; bottom: -18px; left: 50%; width: 104px; height: 104px;
+            margin-left: -52px; transform: translateY(110%);
+            transition: transform .28s cubic-bezier(.55,0,.7,.4);
         }
-
-        /* Nome do Aplicativo */
-        .splash-content h2 {
-            color: white;
-            margin-top: 24px;
-            font-weight: 700;
-            font-size: 1.5rem;
-            letter-spacing: 0.03em;
-            opacity: 0;
-            transform: translateY(15px);
-            animation: slideUpFade 0.6s ease forwards 0.4s;
+        .mascot-peek.is-visible { transform: translateY(0); transition: transform .48s cubic-bezier(.18,.85,.32,1.08); }
+        .mascot-peek svg { width: 100%; height: 100%; display: block; }
+        .mascot-peek .face-wink, .mascot-peek .face-big-smile, .mascot-peek .face-brows { display: none; }
+        .mascot-peek[data-state="off"] .face-eye { display: none; }
+        .mascot-peek[data-state="off"] .face-rest { display: inline; }
+        .mascot-peek[data-state="error"] .face-smile { display: none; }
+        .mascot-peek[data-state="error"] .face-neutral, .mascot-peek[data-state="error"] .face-brows { display: inline; }
+        .mascot-peek[data-state="early"] .face-eye-right { display: none; }
+        .mascot-peek[data-state="early"] .face-wink { display: inline; }
+        .mascot-peek[data-state="extra"] .face-smile { display: none; }
+        .mascot-peek[data-state="extra"] .face-big-smile { display: inline; }
+        /* Piscadas breves, sem movimentar o restante do personagem. */
+        @media (prefers-reduced-motion: no-preference) {
+            .mascot-peek.is-visible:not([data-state="off"]) .face-eye {
+                animation: natural-blink 11s ease-in-out .45s infinite;
+            }
+            .mascot-peek.is-page-hidden .face-eye { animation-play-state: paused !important; }
         }
-
-        /* Assinatura do Criador */
-        .splash-content p {
-            color: #94a3b8;
-            margin-top: 6px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            opacity: 0;
-            transform: translateY(15px);
-            animation: slideUpFade 0.6s ease forwards 0.55s;
+        @keyframes natural-blink {
+            0%, 28%, 30%, 80%, 82%, 100% { transform: scaleY(1); }
+            29%, 81% { transform: scaleY(.10); }
         }
-
-        #eye-open { animation: winkClose 3s forwards; }
-        #eye-closed { opacity: 0; animation: winkOpen 3s forwards; }
-
-        @keyframes winkClose {
-            0%, 54% { opacity: 1; }
-            55%, 100% { opacity: 0; }
+        /* Bocejo ocasional: a boca abre devagar, os olhos se estreitam e o rosto retorna ao estado original.
+           Nao se aplica ao estado de erro, para preservar a expressao de atencao. */
+        .mascot-peek .face-yawn { opacity: 0; transform-box: fill-box; transform-origin: center; }
+        .mascot-peek .face-eyes, .mascot-peek .face-mouth { transform-box: fill-box; transform-origin: center; }
+        .mascot-peek[data-state="error"] .face-yawn { display: none; opacity: 0 !important; }
+        .mascot-peek[data-state="error"] .face-mouth { opacity: 1 !important; }
+        .mascot-peek[data-state="error"] .face-eyes { transform: none !important; }
+        @media (prefers-reduced-motion: reduce) {
+            .mascot-peek .face-yawn { display: none; opacity: 0 !important; }
+            .mascot-peek .face-mouth { opacity: 1 !important; }
+            .mascot-peek .face-eyes { transform: none !important; }
         }
-        
-        @keyframes winkOpen {
-            0%, 54% { opacity: 0; }
-            55%, 100% { opacity: 1; }
+        @media (prefers-reduced-motion: no-preference) {
+            .mascot-peek.is-visible:not([data-state="error"]) .face-mouth {
+                animation: idle-mouth 18s ease-in-out infinite;
+            }
+            .mascot-peek.is-visible:not([data-state="error"]) .face-yawn {
+                animation: idle-yawn 18s ease-in-out infinite;
+            }
+            .mascot-peek.is-visible:not([data-state="error"]):not([data-state="off"]) .face-eyes {
+                animation: idle-squint 18s ease-in-out infinite;
+            }
+            .mascot-peek.is-page-hidden :is(.face-mouth, .face-yawn, .face-eyes) {
+                animation-play-state: paused !important;
+            }
         }
-
-        @keyframes bounceIn {
-            0% { transform: scale(0.3); opacity: 0; }
-            50% { transform: scale(1.05); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
+        @keyframes idle-mouth {
+            0%, 28%, 41%, 100% { opacity: 1; }
+            32%, 37% { opacity: 0; }
         }
-
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-8px); }
-            100% { transform: translateY(0px); }
+        @keyframes idle-yawn {
+            0%, 28%, 41%, 100% { opacity: 0; transform: scale(.65, .12); }
+            32% { opacity: 1; transform: scale(.86, .68); }
+            34%, 36% { opacity: 1; transform: scale(1, 1); }
+            38% { opacity: 1; transform: scale(.82, .58); }
         }
-
-        @keyframes slideUpFade {
-            to { transform: translateY(0); opacity: 1; }
+        @keyframes idle-squint {
+            0%, 28%, 41%, 100% { transform: scaleY(1); }
+            33%, 37% { transform: scaleY(.28); }
         }
-        /* ======================================================= */
+        .result-card.is-updating .highlight { animation: result-in .24s ease both; }
+        @keyframes result-in { from {opacity: .72; transform: translateY(2px);} to {opacity: 1; transform: translateY(0);} }
 
-        /* Container Principal */
+        /* Interface principal: simples no celular, lado a lado no computador. */
         .app-container {
-            background-color: var(--surface);
-            width: 100%;
-            max-width: 850px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-shadow: var(--shadow-md);
-            border-radius: var(--radius-lg);
-            animation: appReveal 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            width: 100%; max-width: 820px; min-width: 0;
+            background: var(--surface); border: 1px solid var(--separator);
+            border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-md);
         }
-
-        @keyframes appReveal {
-            0% { transform: scale(0.97); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
+        .app-header { min-height: 94px; padding: 1.25rem 1.65rem; border-bottom: 1px solid var(--separator); display: flex; align-items: flex-start; justify-content: space-between; gap: .65rem; }
+        .header-copy { min-width: 0; }
+        .day-label { display: flex; align-items: baseline; justify-content: space-between; gap: .2rem; flex-wrap: wrap; }
+        .day-context { color: var(--text-muted); font-size: .72rem; font-weight: 500; white-space: nowrap; }
+        input[data-time][aria-invalid="true"] { border-color: #dc2626; }
+        .app-header h1 { font-size: 1.45rem; font-weight: 650; letter-spacing: -.035em; color: var(--text-main); }
+        .app-subtitle { color: var(--text-muted); font-size: .8rem; margin-top: .35rem; line-height: 1.45; }
+        .app-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+        .form-panel { padding: 1.65rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+        .input-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; align-items: end; }
+        .input-group { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+        label { color: var(--text-main); font-size: .82rem; font-weight: 550; line-height: 1.35; }
+        input[data-time], select {
+            width: 100%; min-width: 0; min-height: 46px; padding: .64rem .75rem;
+            font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
+            color: var(--text-main); background: var(--field); border: 1px solid var(--border);
+            border-radius: 11px; outline: none;
+            transition: border-color .15s, box-shadow .15s;
         }
-
-        /* Cabeçalho */
-        .app-header {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid var(--border);
-            background-color: var(--surface);
-        }
-
-        .app-header h1 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--primary);
-        }
-
-        .app-body {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-        }
-
-        /* Painel de Formulário */
-        .form-panel {
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-            flex: 1;
-        }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .input-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
-        label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: var(--text-main);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .badge {
-            font-size: 0.7rem;
-            background: var(--bg-color);
-            color: var(--text-muted);
-            padding: 0.2rem 0.5rem;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            font-weight: 500;
-        }
-
-        input[type="time"], select {
-            width: 100%;
-            padding: 0.85rem 1rem;
-            font-size: 16px; 
-            font-family: inherit;
-            color: var(--text-main);
-            background-color: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            outline: none;
-            transition: all 0.2s ease;
-            box-shadow: var(--shadow-sm);
-        }
-
-        input[type="time"]:focus, select:focus {
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--border-focus);
-        }
-
-        select {
-            cursor: pointer;
-            appearance: none; 
-            -webkit-appearance: none;
-            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-            background-repeat: no-repeat;
-            background-position: right 1rem top 50%;
-            background-size: 0.65rem auto;
-            padding-right: 2.5rem; 
-        }
-
-        .divider {
-            height: 1px;
-            background-color: var(--border);
-            margin: 0.25rem 0;
-        }
-
-        /* Painel de Resultados */
+        input[data-time]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--border-focus); }
+        select { cursor: pointer; }
+        input:disabled { opacity: .65; cursor: not-allowed; background: var(--panel); }
+        .adjustment-section { border-top: 1px solid var(--separator); padding-top: .95rem; display: grid; gap: .65rem; }
+        .adjustment-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .5rem; }
+        .adjustment-heading h2 { font-size: .84rem; font-weight: 600; }
+        .adjustment-heading span { color: var(--text-muted); font-size: .73rem; }
         .result-panel {
-            background-color: var(--primary);
-            color: white;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+            background: var(--panel); color: var(--text-main); min-width: 0; flex: 1; position: relative; z-index: 1;
+            display: flex; flex-direction: column; justify-content: center; gap: 1.3rem; padding: 1.65rem;
         }
+        .result-card { text-align: center; padding: 1.3rem .65rem; background: var(--surface); border: 1px solid var(--separator); border-radius: 18px; box-shadow: 0 2px 8px rgb(29 29 31 / .025); }
+        .result-card h2 { font-size: .8rem; font-weight: 550; color: var(--text-muted); letter-spacing: .005em; }
+        .result-card .highlight { color: var(--accent); font-size: 3.75rem; font-weight: 650; line-height: 1.13; margin: .35rem 0; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+        .result-card .highlight.is-error { font-size: 2.2rem; color: #a52b22; }
+        .result-note { color: var(--text-muted); font-size: .78rem; line-height: 1.4; }
+        .result-note:empty, .result-warning:empty { display: none; }
+        .stats-list { display: grid; gap: .65rem; margin-top: .95rem; }
+        .stat-item { display: flex; align-items: center; justify-content: space-between; gap: .7rem; font-size: .85rem; padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
+        .stat-item:last-child { padding-bottom: 0; border-bottom: 0; }
+        .stat-label { color: var(--text-muted); }
+        .stat-value { color: var(--text-main); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .result-warning { color: #79320e; background: #fff7e6; border-radius: 8px; padding: .65rem .75rem; font-size: .78rem; line-height: 1.45; margin-top: .9rem; }
 
-        .result-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: var(--radius-md);
-            padding: 1.25rem;
-            margin-bottom: 1.25rem;
-            text-align: center;
+        /* Aviso sonoro opcional, sem arquivos externos. */
+        .sound-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 38px; padding: .2rem .65rem; margin-top: .35rem; color: var(--text-muted); background: transparent; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .76rem; font-weight: 550; cursor: pointer; }
+        .sound-toggle svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .sound-toggle[aria-pressed="true"] { color: var(--accent); }
+        .sound-toggle .sound-on-icon, .sound-toggle[aria-pressed="true"] .sound-off-icon { display: none; }
+        .sound-toggle[aria-pressed="true"] .sound-on-icon { display: inline; }
+        .sound-toggle:hover { background: var(--field); }
+        .sound-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .sound-toggle:disabled { cursor: default; opacity: .6; }
+        .result-card.alarm-reached { border-color: #0066cc80; }
+        .alarm-status { font-size: .76rem; color: var(--accent); line-height: 1.4; margin-top: .35rem; }
+        .alarm-status:empty { display: none; }
+        .app-footer { text-align: center; color: var(--text-muted); font-size: .7rem; }
+        @media (max-width: 700px) {
+            body { min-height: 100vh; min-height: 100dvh; padding: 0; align-items: flex-start; background: var(--surface); }
+            .app-container { max-width: 480px; border: 0; border-radius: 0; box-shadow: none; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+            .app-header { min-height: 0; padding: 1rem 1.15rem .85rem; }
+            .app-body { display: flex; flex: 1; flex-direction: column; }
+            .form-panel { padding: 1rem 1.15rem .65rem; gap: .8rem; }
+            .result-wrap { flex: 1; }
+            .mascot-stage { height: 74px; flex-basis: 74px; }
+            .mascot-peek { width: 94px; height: 94px; margin-left: -47px; bottom: -19px; }
+            .result-panel { padding: 1rem 1.15rem max(1rem, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; flex: 1; gap: .9rem; justify-content: flex-start; }
+            .result-card { padding: .8rem .6rem; }
+            .result-card .highlight { font-size: 3.5rem; }
+            .stats-list { gap: .55rem; margin-top: .8rem; }
+            .stat-item { padding-bottom: .55rem; }
         }
-
-        .result-card h2 {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
+        @media (min-width: 701px) {
+            body { padding: 1.5rem; }
+            .app-header .header-copy { max-width: 55%; }
+            .mascot-stage { position: absolute; bottom: 100%; left: 0; right: 0; height: 88px; }
+            .result-panel { border-left: 1px solid var(--separator); }
         }
-
-        .result-card .highlight {
-            font-size: 2.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: #ffffff;
-            line-height: 1;
+        @media (max-width: 360px) {
+            .form-panel, .app-header, .result-panel { padding-left: .9rem; padding-right: .9rem; }
+            .input-row { gap: .6rem; }
+            input[data-time], select { padding-left: .5rem; padding-right: .4rem; }
+            label { font-size: .78rem; }
+            .day-label { gap: .15rem; }
+            .day-label label { font-size: .72rem; }
+            .day-context { font-size: .64rem; }
         }
-
-        .stats-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .stat-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.9rem;
-            border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
-            padding-bottom: 0.75rem;
-        }
-
-        .stat-item:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .stat-label {
-            color: #cbd5e1;
-        }
-
-        .stat-value {
-            font-weight: 600;
-            color: #f8fafc;
-        }
-
-        .app-footer {
-            text-align: center;
-            margin-top: 2rem;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.4); 
-            letter-spacing: 0.02em;
-        }
-
-        /* --- MEDIA QUERIES --- */
-        @media (max-width: 767px) {
-            body {
-                background-color: var(--surface);
-                align-items: flex-start;
-            }
-            .app-container {
-                border-radius: 0;
-                box-shadow: none;
-                min-height: 100vh;
-            }
-            .result-panel {
-                border-radius: 1.5rem 1.5rem 0 0; 
-                padding-bottom: 2rem; 
-            }
-        }
-
-        @media (min-width: 768px) {
-            body { padding: 2rem; }
-            .app-body { flex-direction: row; }
-            .form-panel { padding: 2.5rem; flex: 3; }
-            .result-panel { padding: 2.5rem; flex: 2; justify-content: space-between; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
     </style>
 </head>
 <body>
 
-    <!-- TELA DE ABERTURA COM ASSINATURA -->
-    <div id="splash-screen">
+    <!-- Abertura exibida apenas uma vez por sessao da aba. -->
+    <div id="splash-screen" hidden aria-hidden="true">
         <div class="splash-content">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="130" height="130">
-                <!-- ORELHAS -->
+            <div class="splash-emblem">
+                <svg class="splash-clock" viewBox="0 0 120 120" fill="none" aria-hidden="true" focusable="false">
+                    <circle cx="60" cy="60" r="53" stroke="#d5d5dc" stroke-width="1.5"/>
+                    <circle class="clock-arc" cx="60" cy="60" r="53" stroke="#0066cc" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                    <path d="M60 12v5 M108 60h-5 M60 108v-5 M12 60h5" stroke="#a8a8b0" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <svg class="splash-mascot" xmlns="http://www.w3.org/2000/svg" viewBox="35 -10 430 430" aria-hidden="true" focusable="false">
                 <circle cx="413.062" cy="235.951" r="39.592" fill="#f5d0b5" />
                 <circle cx="86.742" cy="235.951" r="39.592" fill="#f5d0b5" />
-
-                <!-- ROSTO -->
                 <path fill="#ffe8d6" d="M413.761 236.059c0 78.015-54.526 143.304-127.558 159.815-81.887-19.201-127.087-83.123-127.087-159.815 0-76.703 50.416-140.586 127.087-159.825 73.032 16.511 127.558 81.8 127.558 159.825"/>
                 <path fill="#f5d0b5" d="M286.203 395.874a164 164 0 0 1-36.299 4.043c-90.504 0-163.868-73.363-163.868-163.857 0-90.505 73.363-163.868 163.868-163.868 12.479 0 24.627 1.396 36.299 4.042-70.22 18.641-122.017 83.123-122.017 159.825.001 76.692 51.797 141.175 122.017 159.815"/>
-
-                <!-- CABELO LOIRO -->
                 <path fill="#f59e0b" d="M388.226 162.636c10.564 12.606 18.18 27.234 22.575 42.242a119.4 119.4 0 0 0 31.302 4.163c0-24.293-4.519-47.528-12.742-68.925z"/>
                 <path fill="#fcd34d" d="M458.305 51.19c-25.38 18.002-58.613 18.999-88.111 7.955 10.386-12.506 15.714-32.28 9.996-56.064A4.05 4.05 0 0 0 377.481.19c-26.233 27.425-63.299 24.351-111.014 38.784-49.005 14.825-76.059 59.543-79.298 112.651 116.579 36.061 177.577 27.47 229.601-2.843 40.558-23.624 49.79-69.626 47.837-94.607-.242-3.103-3.764-4.785-6.302-2.985"/>
                 <path fill="#fbbf24" d="M377.482.189a3.93 3.93 0 0 0-2.944.217C351.4 11.79 322.214 16.839 249.904 16.839c-106.157 0-192.206 86.049-192.206 192.206 10.949 0 21.246-.992 31.295-4.115 6.43-21.961 26.038-48.535 55.107-64.821a8.1 8.1 0 0 1 6.647-.575c12.723 4.488 24.848 8.507 36.422 12.09 9.935-51.372 35.151-94.619 84.157-109.445 47.844-14.472 83.03-9.26 106.156-41.99"/>
-
-                <!-- DETALHES DO ROSTO -->
                 <ellipse cx="170.239" cy="271.816" fill="#ffc2d1" rx="29.46" ry="23.46"/>
                 <ellipse cx="329.922" cy="271.816" fill="#ffc2d1" rx="29.46" ry="23.46"/>
-                
-                <!-- Olho Esquerdo (Fixo) -->
-                <circle cx="187.408" cy="235" r="14" fill="#1e293b" />
-                
-                <!-- OLHO DIREITO (Aberto inicialmente, fecha depois) -->
-                <circle id="eye-open" cx="312.753" cy="235" r="14" fill="#1e293b" />
-                <!-- OLHO DIREITO (Fechado, aparece na hora da piscada) -->
-                <path id="eye-closed" d="M 299 235 Q 313 223 327 235" stroke="#1e293b" stroke-width="6" stroke-linecap="round" fill="none" />
-
-                <!-- Sorriso -->
-                <path d="M225 265 Q 250 290 275 265" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none" />
-            </svg>
+                <circle class="face-eye" cx="187.408" cy="235" r="14" fill="#1e293b" />
+                <circle class="face-eye" cx="312.753" cy="235" r="14" fill="#1e293b" />
+                <path class="face-rest" d="M 174 235 Q 187 244 200 235 M 299 235 Q 313 244 327 235" stroke="#1e293b" stroke-width="9" stroke-linecap="round" fill="none" />
+                <path class="face-smile" d="M225 265 Q 250 290 275 265" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none" />
+            
+                <path class="face-neutral" d="M230 274 Q250 270 270 274" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none" />
+</svg>
+            </div>
             <h2>Ponto Inteligente</h2>
             <p>by Lucas Antonio</p>
         </div>
     </div>
-    <!-- ============================================ -->
 
     <main class="app-container">
         <header class="app-header">
-            <h1>Controle de Ponto</h1>
+            <div class="header-copy">
+                <h1>Controle de Ponto</h1>
+                <p class="app-subtitle">42h semanais · 8h24 por dia · Desde 16/12/2026</p>
+            </div>
         </header>
-
         <div class="app-body">
-            <section class="form-panel">
-                <div class="input-group">
-                    <label for="day-select">Dia da Semana</label>
-                    <select id="day-select">
-                        <option value="monday">Segunda-feira</option>
-                        <option value="tuesday">Terça-feira</option>
-                        <option value="wednesday">Quarta-feira</option>
-                        <option value="thursday">Quinta-feira</option>
-                        <option value="friday">Sexta-feira</option>
-                    </select>
-                </div>
-
+            <section class="form-panel" aria-label="Horários do dia">
                 <div class="input-row">
+                    <div class="input-group">
+                        <div class="day-label"><label for="day-select">Dia da semana</label><span class="day-context" id="day-context" aria-live="polite"></span></div>
+                        <select id="day-select" autocomplete="off" aria-describedby="day-context">
+                            <option value="monday">Segunda-feira</option>
+                            <option value="tuesday">Terça-feira</option>
+                            <option value="wednesday">Quarta-feira</option>
+                            <option value="thursday">Quinta-feira</option>
+                            <option value="friday">Sexta-feira</option>
+                            <option value="saturday">Sábado</option>
+                            <option value="sunday">Domingo</option>
+                        </select>
+                    </div>
                     <div class="input-group">
                         <label for="morning-start">Entrada</label>
-                        <input type="time" id="morning-start" value="07:30">
-                    </div>
-                    <div class="input-group">
-                        <label for="morning-end">Almoço</label>
-                        <input type="time" id="morning-end" value="12:00">
+                        <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" data-time placeholder="HH:MM" id="morning-start" value="07:30" required>
                     </div>
                 </div>
-
-                <div class="input-group">
-                    <label for="afternoon-start">
-                        Retorno (Tarde)
-                        <span class="badge" id="lunch-duration-badge">Sugestão: 1h10m</span>
-                    </label>
-                    <input type="time" id="afternoon-start" value="13:10">
-                </div>
-
-                <div class="divider"></div>
-
                 <div class="input-row">
                     <div class="input-group">
-                        <label for="early-leave">Saída Antecipada</label>
-                        <input type="time" id="early-leave" value="00:00">
+                        <label for="morning-end">Saída para almoço</label>
+                        <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" data-time placeholder="HH:MM" id="morning-end" value="12:00" required>
                     </div>
                     <div class="input-group">
-                        <label for="late-leave">Hora Extra</label>
-                        <input type="time" id="late-leave" value="00:00">
+                        <label for="afternoon-start">Retorno do almoço</label>
+                        <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" data-time placeholder="HH:MM" id="afternoon-start" value="13:10" required>
+                    </div>
+                </div>
+                <div class="adjustment-section">
+                    <div class="adjustment-heading">
+                        <h2>Ajuste opcional</h2>
+                        <span id="adjustment-help">Duração (h:min)</span>
+                    </div>
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="early-leave">Saída antecipada</label>
+                            <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" data-time placeholder="HH:MM" id="early-leave" value="00:00" aria-describedby="adjustment-help">
+                        </div>
+                        <div class="input-group">
+                            <label for="late-leave">Hora extra</label>
+                            <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" spellcheck="false" data-time placeholder="HH:MM" id="late-leave" value="00:00" aria-describedby="adjustment-help">
+                        </div>
                     </div>
                 </div>
             </section>
-
-            <aside class="result-panel">
+            <div class="result-wrap">
+                <div class="mascot-stage" aria-hidden="true">
+                    <div class="mascot-peek" id="result-mascot" data-state="ok"><svg class="result-face" xmlns="http://www.w3.org/2000/svg" viewBox="35 -10 430 430" aria-hidden="true" focusable="false">
+                <circle cx="413.062" cy="235.951" r="39.592" fill="#f5d0b5" />
+                <circle cx="86.742" cy="235.951" r="39.592" fill="#f5d0b5" />
+                <path fill="#ffe8d6" d="M413.761 236.059c0 78.015-54.526 143.304-127.558 159.815-81.887-19.201-127.087-83.123-127.087-159.815 0-76.703 50.416-140.586 127.087-159.825 73.032 16.511 127.558 81.8 127.558 159.825"/>
+                <path fill="#f5d0b5" d="M286.203 395.874a164 164 0 0 1-36.299 4.043c-90.504 0-163.868-73.363-163.868-163.857 0-90.505 73.363-163.868 163.868-163.868 12.479 0 24.627 1.396 36.299 4.042-70.22 18.641-122.017 83.123-122.017 159.825.001 76.692 51.797 141.175 122.017 159.815"/>
+                <path fill="#f59e0b" d="M388.226 162.636c10.564 12.606 18.18 27.234 22.575 42.242a119.4 119.4 0 0 0 31.302 4.163c0-24.293-4.519-47.528-12.742-68.925z"/>
+                <path fill="#fcd34d" d="M458.305 51.19c-25.38 18.002-58.613 18.999-88.111 7.955 10.386-12.506 15.714-32.28 9.996-56.064A4.05 4.05 0 0 0 377.481.19c-26.233 27.425-63.299 24.351-111.014 38.784-49.005 14.825-76.059 59.543-79.298 112.651 116.579 36.061 177.577 27.47 229.601-2.843 40.558-23.624 49.79-69.626 47.837-94.607-.242-3.103-3.764-4.785-6.302-2.985"/>
+                <path fill="#fbbf24" d="M377.482.189a3.93 3.93 0 0 0-2.944.217C351.4 11.79 322.214 16.839 249.904 16.839c-106.157 0-192.206 86.049-192.206 192.206 10.949 0 21.246-.992 31.295-4.115 6.43-21.961 26.038-48.535 55.107-64.821a8.1 8.1 0 0 1 6.647-.575c12.723 4.488 24.848 8.507 36.422 12.09 9.935-51.372 35.151-94.619 84.157-109.445 47.844-14.472 83.03-9.26 106.156-41.99"/>
+                <ellipse cx="170.239" cy="271.816" fill="#ffc2d1" rx="29.46" ry="23.46"/>
+                <ellipse cx="329.922" cy="271.816" fill="#ffc2d1" rx="29.46" ry="23.46"/>
+                <g class="face-eyes">
+                    <circle class="face-eye" cx="187.408" cy="235" r="14" fill="#1e293b" />
+                    <circle class="face-eye face-eye-right" cx="312.753" cy="235" r="14" fill="#1e293b" />
+                    <path class="face-rest" d="M 174 235 Q 187 244 200 235 M 299 235 Q 313 244 327 235" stroke="#1e293b" stroke-width="9" stroke-linecap="round" fill="none" />
+                    <path class="face-wink" d="M299 235 Q313 224 327 235" stroke="#1e293b" stroke-width="9" stroke-linecap="round" fill="none" />
+                </g>
+                <g class="face-mouth">
+                    <path class="face-smile" d="M225 265 Q 250 290 275 265" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none" />
+                    <path class="face-neutral" d="M230 274 Q250 270 270 274" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none" />
+                    <path class="face-big-smile" d="M218 263 Q250 304 282 263 Q250 277 218 263Z" fill="#1e293b" />
+                </g>
+                <g class="face-yawn">
+                    <ellipse cx="250" cy="278" rx="22" ry="29" fill="#1e293b" />
+                    <path d="M233 291 Q250 280 267 291 Q263 302 250 303 Q237 302 233 291Z" fill="#eb9a9c" />
+                </g>
+                <path class="face-brows" d="M171 211 L199 216 M301 216 L329 211" stroke="#1e293b" stroke-width="7" stroke-linecap="round" fill="none" />
+</svg></div>
+                </div>
+                <aside class="result-panel" aria-live="polite">
                 <div>
-                    <div class="result-card">
-                        <h2>Saída Recomendada</h2>
+                    <div class="result-card" id="result-card">
+                        <h2 id="res-title">Saída recomendada</h2>
                         <div class="highlight" id="res-recommended">--:--</div>
+                        <p class="result-note" id="res-mode"></p>
+                        <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="false" title="Ativar aviso no horário de saída">
+                            <svg class="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zM16 9l5 6m0-6-5 6"/></svg>
+                            <svg class="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+                            <span id="sound-label">Ativar som</span>
+                        </button>
+                        <p class="alarm-status" id="alarm-status" role="status"></p>
                     </div>
-                    
                     <div class="stats-list">
                         <div class="stat-item">
-                            <span class="stat-label">Horário oficial</span>
-                            <span class="stat-value" id="res-official">--:--</span>
+                            <span class="stat-label">Saída para 8h24</span>
+                            <span class="stat-value" id="res-base">--:--</span>
                         </div>
                         <div class="stat-item">
-                            <span class="stat-label">Tempo de Almoço</span>
-                            <span class="stat-value" id="res-lunch">--h --m</span>
+                            <span class="stat-label">Tempo de almoço</span>
+                            <span class="stat-value" id="res-lunch">—</span>
                         </div>
                         <div class="stat-item">
-                            <span class="stat-label">Total Trabalhado</span>
-                            <span class="stat-value" id="res-worked">--h --m</span>
+                            <span class="stat-label">Total até a saída</span>
+                            <span class="stat-value" id="res-worked">—</span>
                         </div>
                     </div>
+                    <p class="result-warning" id="res-warning" role="status"></p>
                 </div>
-                
-                <footer class="app-footer">
-                    &copy; 2024 Lucas Antonio
-                </footer>
-            </aside>
+                <footer class="app-footer">&copy; 2024 Lucas Antonio</footer>
+                </aside>
+            </div>
         </div>
     </main>
 
     <script>
-        const App = {
-            elements: {
-                daySelect: document.getElementById('day-select'),
-                morningStart: document.getElementById('morning-start'),
-                morningEnd: document.getElementById('morning-end'),
-                afternoonStart: document.getElementById('afternoon-start'),
-                earlyLeave: document.getElementById('early-leave'),
-                lateLeave: document.getElementById('late-leave'),
-                
-                resRecommended: document.getElementById('res-recommended'),
-                resOfficial: document.getElementById('res-official'),
-                resLunch: document.getElementById('res-lunch'),
-                resWorked: document.getElementById('res-worked'),
-                
-                splashScreen: document.getElementById('splash-screen')
-            },
+        // Jornada de 42h a partir de 16/12/2026, sem apuração oficial de ponto.
+        // A antecedência de 10 minutos é apenas uma sugestão para jornada normal.
+        const CONFIG = Object.freeze({
+            timeZone: 'America/Recife',
+            lunchMinutes: 70,
+            dailyMinutes: 8 * 60 + 24,
+            recommendedAdvance: 10,
+            dateCheckMs: 15000,
+            defaults: Object.freeze({
+                'morning-start': '07:30',
+                'morning-end': '12:00',
+                'afternoon-start': '13:10',
+                'early-leave': '00:00',
+                'late-leave': '00:00'
+            })
+        });
+        const WEEKEND = new Set(['saturday', 'sunday']);
+        const DAYS = new Set(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
+        const TIME_IDS = Object.keys(CONFIG.defaults);
+        const OPTIONAL = new Set(['early-leave', 'late-leave']);
+        const dateFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: CONFIG.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long'
+        });
+        function businessDate(now = new Date()) {
+            const parts = Object.fromEntries(dateFormatter.formatToParts(now).map(({type, value}) => [type, value]));
+            return {key: `${parts.year}-${parts.month}-${parts.day}`, day: parts.weekday.toLowerCase(), short: `${parts.day}/${parts.month}`};
+        }
+        const parseMinutes = value => {
+            if (!/^\d{2}:\d{2}$/.test(value || '')) return null;
+            const [h, m] = value.split(':').map(Number);
+            return h < 24 && m < 60 ? h * 60 + m : null;
+        };
+        const formatTime = minutes => Number.isInteger(minutes) && minutes >= 0 && minutes < 1440
+            ? `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}` : '--:--';
+        const formatDuration = minutes => `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
+        const invalidMinute = value => !Number.isInteger(value) || value < 0 || value >= 1440;
+        const error = (message, fields = []) => ({status: 'error', message, fields});
 
+        function calculateSchedule({day, entry, lunchStart, lunchReturn, early, extra}) {
+            if (!DAYS.has(day)) return error('Selecione o dia da semana.');
+            if (WEEKEND.has(day)) return {status: 'off'};
+            const inputs = [
+                [entry, 'morning-start', 'Confira o horário de entrada.'],
+                [lunchStart, 'morning-end', 'Confira a saída para almoço.'],
+                [lunchReturn, 'afternoon-start', 'Confira o retorno do almoço.'],
+                [early, 'early-leave', 'Confira a duração da saída antecipada.'],
+                [extra, 'late-leave', 'Confira a duração da hora extra.']
+            ];
+            const invalid = inputs.filter(([value]) => invalidMinute(value));
+            if (invalid.length) return error(invalid[0][2], invalid.map(([, id]) => id));
+            if (lunchStart <= entry) return error('O almoço deve começar após a entrada.', ['morning-start', 'morning-end']);
+            if (lunchReturn <= lunchStart) return error('O retorno deve ser após a saída para almoço.', ['morning-end', 'afternoon-start']);
+            if (early > 0 && extra > 0) return error('Informe apenas um ajuste por vez.', ['early-leave', 'late-leave']);
+            const morning = lunchStart - entry;
+            const lunch = lunchReturn - lunchStart;
+            const base = lunchReturn + CONFIG.dailyMinutes - morning;
+            const end = base - early + extra;
+            if (base < lunchReturn || base >= 1440) return error('Revise os horários da jornada.', ['morning-start', 'morning-end', 'afternoon-start']);
+            if (end < lunchReturn) return error('A saída não pode ser antes do retorno do almoço.', ['early-leave']);
+            if (end >= 1440) return error('A saída deve ocorrer no mesmo dia.', ['late-leave']);
+            const mode = early > 0 ? 'early' : extra > 0 ? 'extra' : 'normal';
+            const advance = mode === 'normal' && end - CONFIG.recommendedAdvance >= lunchReturn ? CONFIG.recommendedAdvance : 0;
+            const recommended = end - advance;
+            const warnings = [];
+            if (lunch < 60) warnings.push('Intervalo inferior a 1h. Confirme com o RH.');
+            if (extra > 120) warnings.push('Hora extra superior a 2h. Confirme com o RH.');
+            return {status: 'ok', mode, base, end, recommended, advance, lunch, worked: morning + recommended - lunchReturn, warnings};
+        }
+
+        const alarmClock = new Intl.DateTimeFormat('en-GB', {
+            timeZone: CONFIG.timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        });
+        const SoundAlert = {
+            context: null, enabled: false, busy: false, result: null, date: null,
+            fired: new Set(), activeNotes: new Set(), storageKey: 'ponto-inteligente:saida:alarme:v1',
+            preferenceKey: 'ponto-inteligente:som:preferencia:v1',
             init() {
-                this.handleSplashScreen(); 
-                this.setToday();
-                this.bindEvents();
-                this.calculate(); 
-            },
-            
-            handleSplashScreen() {
-                setTimeout(() => {
-                    this.elements.splashScreen.classList.add('splash-hidden');
-                }, 2800);
-            },
-
-            bindEvents() {
-                this.elements.morningEnd.addEventListener('change', () => {
-                    this.suggestAfternoonStart();
-                    this.calculate();
-                });
-
-                const inputs = [
-                    this.elements.daySelect, 
-                    this.elements.morningStart, 
-                    this.elements.afternoonStart, 
-                    this.elements.earlyLeave, 
-                    this.elements.lateLeave
-                ];
-
-                inputs.forEach(input => {
-                    input.addEventListener('input', () => this.calculate());
-                });
-            },
-
-            setToday() {
-                const now = new Date();
-                const formatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' });
-                const dayOfWeek = formatter.format(now).toLowerCase(); 
-                
-                const dayMap = {
-                    'segunda-feira': 'monday',
-                    'terça-feira': 'tuesday',
-                    'quarta-feira': 'wednesday',
-                    'quinta-feira': 'thursday',
-                    'sexta-feira': 'friday'
-                };
-
-                this.elements.daySelect.value = dayMap[dayOfWeek] || 'monday';
-            },
-
-            suggestAfternoonStart() {
-                const morningEndVal = this.elements.morningEnd.value;
-                if (!morningEndVal) return;
-
-                const morningEndTime = new Date(`1970-01-01T${morningEndVal}:00Z`);
-                const suggestedTime = new Date(morningEndTime.getTime() + 70 * 60 * 1000); 
-                this.elements.afternoonStart.value = this.formatTime(suggestedTime);
-            },
-
-            formatTime(dateObj) {
-                const h = String(dateObj.getUTCHours()).padStart(2, '0');
-                const m = String(dateObj.getUTCMinutes()).padStart(2, '0');
-                return `${h}:${m}`;
-            },
-
-            parseMinutes(timeString) {
-                if (!timeString) return 0;
-                const [hours, minutes] = timeString.split(':').map(Number);
-                return (hours * 60) + minutes;
-            },
-
-            calculate() {
-                const mStart = this.elements.morningStart.value;
-                const mEnd = this.elements.morningEnd.value;
-                const aStart = this.elements.afternoonStart.value;
-                const day = this.elements.daySelect.value;
-                
-                if (!mStart || !mEnd || !aStart) return;
-
-                const timeStart = new Date(`1970-01-01T${mStart}:00Z`);
-                const timeMidEnd = new Date(`1970-01-01T${mEnd}:00Z`);
-                const timeMidStart = new Date(`1970-01-01T${aStart}:00Z`);
-
-                if (timeMidStart <= timeMidEnd) {
-                    this.elements.resRecommended.textContent = "Erro";
-                    this.elements.resRecommended.style.color = "#f87171";
+                this.button = document.getElementById('sound-toggle');
+                this.label = document.getElementById('sound-label');
+                this.status = document.getElementById('alarm-status');
+                this.card = document.getElementById('result-card');
+                if (!(window.AudioContext || window.webkitAudioContext)) {
+                    this.button.disabled = true;
+                    this.label.textContent = 'Som indisponível';
                     return;
-                } else {
-                    this.elements.resRecommended.style.color = "#ffffff";
                 }
-
-                const STANDARD_START = new Date(`1970-01-01T07:30:00Z`);
-                const LUNCH_EXPECTED_MINUTES = 70; 
-                
-                // NOVO CÁLCULO: Segunda a Quinta 17:30, Sexta 17:20
-                let standardEndStr = ["monday", "tuesday", "wednesday", "thursday"].includes(day) ? "17:30:00Z" : "17:20:00Z";
-                const STANDARD_END = new Date(`1970-01-01T${standardEndStr}`);
-
-                const morningDuration = (timeMidEnd - timeStart) / 60000;
-                const actualLunchDuration = (timeMidStart - timeMidEnd) / 60000;
-                
-                const morningDelay = (timeStart - STANDARD_START) / 60000;
-                const lunchDelay = actualLunchDuration - LUNCH_EXPECTED_MINUTES;
-                const totalDelay = morningDelay + lunchDelay;
-
-                const earlyLeaveMin = this.parseMinutes(this.elements.earlyLeave.value);
-                const lateLeaveMin = this.parseMinutes(this.elements.lateLeave.value);
-
-                const calculatedEndTime = new Date(STANDARD_END.getTime() + (totalDelay * 60000) - (earlyLeaveMin * 60000) + (lateLeaveMin * 60000));
-                const recommendedEndTime = new Date(calculatedEndTime.getTime() - (10 * 60000));
-
-                const afternoonDuration = (calculatedEndTime - timeMidStart) / 60000;
-                const totalWorked = morningDuration + afternoonDuration;
-
-                this.elements.resOfficial.textContent = this.formatTime(calculatedEndTime);
-                this.elements.resRecommended.textContent = this.formatTime(recommendedEndTime);
-                
-                const lunchH = Math.floor(actualLunchDuration / 60);
-                const lunchM = Math.round(actualLunchDuration % 60);
-                this.elements.resLunch.textContent = `${lunchH}h ${String(lunchM).padStart(2, '0')}m`;
-
-                const workH = Math.floor(totalWorked / 60);
-                const workM = Math.round(totalWorked % 60);
-                this.elements.resWorked.textContent = `${workH}h ${String(workM).padStart(2, '0')}m`;
+                try { this.enabled = localStorage.getItem(this.preferenceKey) === 'true'; }
+                catch (_) { /* Preferência permanece em memória se o armazenamento estiver bloqueado. */ }
+                this.button.addEventListener('click', () => this.toggle());
+                // Se a reprodução automática for permitida, o contexto poderá iniciar sozinho.
+                // Caso contrário, a preferência continua ligada e um gesto real libera o áudio.
+                if (this.enabled) {
+                    try { this.prepareContext(); } catch (_) {}
+                }
+                this.render();
+                const unlock = event => {
+                    if (!event.isTrusted || !this.enabled || this.busy || this.context?.state === 'running') return;
+                    if (event.target?.closest?.('#sound-toggle')) return;
+                    if (event.type === 'pointerup' && event.pointerType === 'mouse') return;
+                    this.resumeAudio(false);
+                };
+                for (const event of ['click', 'pointerup', 'keydown']) document.addEventListener(event, unlock, true);
+                // Sincroniza a preferência entre abas do mesmo site, sem tocar uma prévia.
+                window.addEventListener('storage', event => {
+                    if (event.key !== this.preferenceKey && event.key !== null) return;
+                    const enabled = event.key === this.preferenceKey && event.newValue === 'true';
+                    if (this.enabled === enabled) return;
+                    this.setEnabled(enabled, false);
+                    if (enabled) { try { this.prepareContext(); } catch (_) {} }
+                    this.render();
+                });
+                // A comparação usa o minuto real, no mesmo fuso da jornada.
+                setInterval(() => this.check(), 1000);
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) { this.render(); this.check(); }
+                });
+                for (const event of ['focus', 'pageshow']) window.addEventListener(event, () => { this.render(); this.check(); });
+            },
+            prepareContext() {
+                if (!this.context || this.context.state === 'closed') {
+                    const Audio = window.AudioContext || window.webkitAudioContext;
+                    this.context = new Audio();
+                    this.context.addEventListener('statechange', () => this.render());
+                }
+                return this.context;
+            },
+            render() {
+                // Exibe somente a preferencia escolhida, sem expor o estado interno do AudioContext.
+                // A liberacao silenciosa por gesto e as verificacoes de audio continuam intactas.
+                this.button.setAttribute('aria-pressed', String(this.enabled));
+                this.button.disabled = this.busy;
+                this.label.textContent = this.enabled ? 'Som ativado' : 'Ativar som';
+                this.button.title = this.enabled ? 'Desativar aviso sonoro' : 'Ativar aviso no horário de saída';
+            },
+            setEnabled(enabled, persist = true) {
+                this.enabled = enabled;
+                if (persist) {
+                    try { localStorage.setItem(this.preferenceKey, String(enabled)); } catch (_) {}
+                }
+                if (!enabled) {
+                    this.card.classList.remove('alarm-reached');
+                    this.status.textContent = '';
+                    for (const note of this.activeNotes) { try { note.stop(); } catch (_) {} }
+                    this.activeNotes.clear();
+                    if (this.context && this.context.state !== 'closed') this.context.suspend().catch(() => {});
+                }
+                this.render();
+            },
+            toggle() {
+                if (this.busy) return;
+                if (this.enabled) {
+                    this.setEnabled(false);
+                    return;
+                }
+                this.setEnabled(true);
+                this.resumeAudio(true);
+            },
+            async resumeAudio(preview = false) {
+                if (!this.enabled || this.busy) return;
+                this.busy = true;
+                this.render();
+                try {
+                    const context = this.prepareContext();
+                    if (context.state !== 'running') {
+                        let timeout;
+                        try {
+                            await Promise.race([context.resume(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Audio bloqueado')), 2500); })]);
+                        } finally { clearTimeout(timeout); }
+                    }
+                    if (context.state !== 'running') throw new Error('Audio indisponivel');
+                    if (!this.enabled) return;
+                    // Só o acionamento explícito do botão toca uma prévia. Restaurar
+                    // a preferência ou liberar o áudio em outro campo é silencioso.
+                    if (!this.check() && preview && !this.card.classList.contains('alarm-reached')) this.play();
+                } catch (_) {
+                    // O bloqueio de autoplay não apaga a preferência escolhida.
+                    // O próximo gesto real pode tentar novamente.
+                } finally {
+                    this.busy = false;
+                    this.render();
+                }
+            },
+            play() {
+                const ctx = this.context;
+                if (!this.enabled || !ctx || ctx.state !== 'running') return false;
+                try {
+                    const start = ctx.currentTime + .025;
+                    // Duas notas senoidais com entrada e saída suaves, sem sustos.
+                    [660, 880].forEach((frequency, index) => {
+                        const oscillator = ctx.createOscillator();
+                        const envelope = ctx.createGain();
+                        const time = start + index * .19;
+                        oscillator.type = 'sine';
+                        oscillator.frequency.value = frequency;
+                        envelope.gain.setValueAtTime(0, time);
+                        envelope.gain.linearRampToValueAtTime(.12, time + .025);
+                        envelope.gain.exponentialRampToValueAtTime(.001, time + .29);
+                        oscillator.connect(envelope);
+                        envelope.connect(ctx.destination);
+                        this.activeNotes.add(oscillator);
+                        oscillator.onended = () => { this.activeNotes.delete(oscillator); oscillator.disconnect(); envelope.disconnect(); };
+                        oscillator.start(time);
+                        oscillator.stop(time + .32);
+                    });
+                    return true;
+                } catch (_) { return false; }
+            },
+            setResult(result) {
+                this.result = result;
+                if (this.status) {
+                    this.card.classList.remove('alarm-reached');
+                    this.status.textContent = '';
+                }
+            },
+            loadDate(date) {
+                if (this.date === date) return;
+                this.date = date;
+                this.fired = new Set();
+                try {
+                    const saved = JSON.parse(sessionStorage.getItem(this.storageKey) || 'null');
+                    if (saved?.date === date && Array.isArray(saved.times)) this.fired = new Set(saved.times);
+                } catch (_) { /* Sem armazenamento, a proteção continua em memória. */ }
+            },
+            check(now = new Date()) {
+                if (!this.enabled) return false;
+                App.syncToday();
+                const today = businessDate(now);
+                const result = this.result;
+                const valid = App.currentDate?.key === today.key && App.elements['day-select'].value === today.day && result?.status === 'ok';
+                const matches = valid && alarmClock.format(now) === formatTime(result.recommended);
+                this.loadDate(today.key);
+                this.card.classList.toggle('alarm-reached', Boolean(matches));
+                const message = matches ? 'Horário de saída atingido' : '';
+                if (this.status.textContent !== message) this.status.textContent = message;
+                // Nunca avisa para uma simulação, folga ou horário passado.
+                if (!matches || this.fired.has(result.recommended) || this.context?.state !== 'running') return false;
+                if (!this.play()) return false;
+                this.fired.add(result.recommended);
+                try { sessionStorage.setItem(this.storageKey, JSON.stringify({date: today.key, times: [...this.fired]})); } catch (_) {}
+                return true;
             }
         };
 
-        window.addEventListener('DOMContentLoaded', () => {
-            App.init();
-        });
+        const App = {
+            elements: {},
+            currentDate: null,
+            selectedDay: null,
+            lastLunchStart: null,
+            motionKey: null,
+            motionTimer: null,
+            mascotKey: null,
+            mascotTimer: null,
+            mascotSwapTimer: null,
+            introPendingRise: null,
+            init() {
+                for (const id of ['day-select', 'day-context', ...TIME_IDS, 'res-title','res-recommended','res-base','res-lunch','res-worked','res-mode','res-warning','splash-screen','result-card','result-mascot']) {
+                    this.elements[id] = document.getElementById(id);
+                }
+                SoundAlert.init();
+                this.handleSplashScreen();
+                this.syncToday(true);
+                this.bindEvents();
+            },
+            handleSplashScreen() {
+                const splash = this.elements['splash-screen'];
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.visibilityState === 'hidden') return;
+                const key = 'ponto-inteligente:intro:v1.2';
+                try {
+                    if (sessionStorage.getItem(key)) return;
+                    sessionStorage.setItem(key, '1');
+                } catch (_) { /* Offline/privacidade: abertura breve mesmo sem armazenamento. */ }
+                splash.hidden = false;
+                let timer;
+                const dismiss = () => {
+                    clearTimeout(timer);
+                    window.removeEventListener('pointerdown', dismiss, true);
+                    window.removeEventListener('keydown', dismiss, true);
+                    splash.classList.add('splash-hidden');
+                    // O personagem da pagina sobe somente depois da abertura,
+                    // inclusive quando a pessoa toca para pular a animacao.
+                    setTimeout(() => {
+                        splash.hidden = true;
+                        const rise = this.introPendingRise;
+                        this.introPendingRise = null;
+                        if (rise) rise();
+                    }, 250);
+                };
+                window.addEventListener('pointerdown', dismiss, true);
+                window.addEventListener('keydown', dismiss, true);
+                timer = setTimeout(dismiss, 2200);
+            },
+            resetTimes() {
+                for (const id of TIME_IDS) this.elements[id].value = CONFIG.defaults[id];
+                this.lastLunchStart = parseMinutes(CONFIG.defaults['morning-end']);
+            },
+            updateDayContext() {
+                const manual = this.elements['day-select'].value !== this.currentDate.day;
+                this.elements['day-context'].textContent = manual ? 'Simulação' : `Hoje, ${this.currentDate.short}`;
+            },
+            syncToday(force = false) {
+                const today = businessDate();
+                if (!force && this.currentDate?.key === today.key) return false;
+                // Não persiste valores de um dia em outro, inclusive após suspensão ou BFCache.
+                this.currentDate = today;
+                this.selectedDay = today.day;
+                this.elements['day-select'].value = today.day;
+                this.resetTimes();
+                this.updateDayContext();
+                this.calculate();
+                return true;
+            },
+            bindEvents() {
+                const e = this.elements;
+                const checkDate = () => this.syncToday();
+                // Navegadores podem congelar os timers quando a aba fica em segundo plano.
+                setInterval(checkDate, CONFIG.dateCheckMs);
+                const syncMascotVisibility = () => {
+                    e['result-mascot'].classList.toggle('is-page-hidden', document.hidden);
+                };
+                syncMascotVisibility();
+                document.addEventListener('visibilitychange', () => {
+                    syncMascotVisibility();
+                    if (document.visibilityState === 'visible') checkDate();
+                });
+                window.addEventListener('focus', checkDate);
+                window.addEventListener('pageshow', checkDate);
+                document.addEventListener('resume', checkDate);
+                // Também verifica antes de começar a interagir com os campos.
+                for (const event of ['pointerdown', 'focusin', 'keydown']) document.addEventListener(event, checkDate, true);
+
+                const selectDay = () => {
+                    if (this.syncToday()) return;
+                    const day = e['day-select'].value;
+                    if (day !== this.selectedDay) {
+                        this.selectedDay = day;
+                        this.resetTimes();
+                        this.updateDayContext();
+                    }
+                    this.calculate();
+                };
+                e['day-select'].addEventListener('input', selectDay);
+                e['day-select'].addEventListener('change', selectDay);
+
+                for (const id of TIME_IDS) {
+                    const input = e[id];
+                    input.addEventListener('focus', () => input.select());
+                    const update = () => {
+                        if (this.syncToday()) return;
+                        this.maskTime(input);
+                        if (id === 'morning-end') this.suggestAfternoonStart();
+                        if (OPTIONAL.has(id) && parseMinutes(input.value) > 0) {
+                            e[id === 'early-leave' ? 'late-leave' : 'early-leave'].value = '00:00';
+                        }
+                        this.calculate();
+                    };
+                    input.addEventListener('input', update);
+                    input.addEventListener('change', update);
+                    input.addEventListener('blur', () => {
+                        if (this.syncToday()) return;
+                        if (OPTIONAL.has(id) && !input.value) {
+                            input.value = '00:00';
+                            this.calculate();
+                        }
+                    });
+                    // Aceita a colagem de 7:30, 07:30, 0730 ou 730 sem AM/PM.
+                    input.addEventListener('paste', event => {
+                        const pasted = event.clipboardData?.getData('text')?.trim();
+                        if (!pasted) return;
+                        const match = pasted.match(/^(\d{1,2}):(\d{2})$/) || pasted.match(/^(\d{1,2})(\d{2})$/);
+                        if (!match) return;
+                        event.preventDefault();
+                        input.value = `${match[1].padStart(2, '0')}:${match[2]}`;
+                        update();
+                    });
+                }
+            },
+            maskTime(input) {
+                const raw = input.value;
+                const cursor = input.selectionStart ?? raw.length;
+                const digits = raw.replace(/\D/g, '').slice(0, 4);
+                const count = raw.slice(0, cursor).replace(/\D/g, '').length;
+                const formatted = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+                if (formatted !== raw) {
+                    input.value = formatted;
+                    const pos = Math.min(formatted.length, count + (count > 2 ? 1 : 0));
+                    input.setSelectionRange(pos, pos);
+                }
+            },
+            suggestAfternoonStart() {
+                const value = parseMinutes(this.elements['morning-end'].value);
+                if (value !== null && value !== this.lastLunchStart) {
+                    // Não reaplica a sugestão ao perder o foco se o valor já foi tratado.
+                    this.lastLunchStart = value;
+                    const suggested = value + CONFIG.lunchMinutes;
+                    this.elements['afternoon-start'].value = suggested < 1440 ? formatTime(suggested) : '';
+                }
+            },
+            updateResultMotion(result) {
+                const card = this.elements['result-card'];
+                const mascot = this.elements['result-mascot'];
+                const state = result.status === 'ok' ? (result.mode === 'normal' ? 'ok' : result.mode) : result.status;
+                const key = result.status === 'ok' ? `${state}:${result.recommended}` : state;
+                if (this.motionKey === key) return;
+                const first = this.motionKey === null;
+                this.motionKey = key;
+                clearTimeout(this.motionTimer);
+                clearTimeout(this.mascotTimer);
+                clearTimeout(this.mascotSwapTimer);
+                this.introPendingRise = null;
+                card.classList.remove('is-updating');
+                const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduced) {
+                    mascot.dataset.state = state;
+                    mascot.classList.add('is-visible');
+                    this.mascotKey = key;
+                    return;
+                }
+                // A leitura do resultado e imediata. So o movimento visual e adiado.
+                // Evita animar a cada tecla ao digitar um horario incompleto.
+                const rise = () => {
+                    if (this.motionKey !== key) return;
+                    if (!this.elements['splash-screen'].hidden) {
+                        this.introPendingRise = rise;
+                        return;
+                    }
+                    mascot.dataset.state = state;
+                    mascot.classList.add('is-visible');
+                    this.mascotKey = key;
+                };
+                if (first) {
+                    mascot.dataset.state = state;
+                    if (this.elements['splash-screen'].hidden) this.mascotTimer = setTimeout(rise, 80);
+                    else this.introPendingRise = rise;
+                    return;
+                }
+                if (result.status !== 'error') {
+                    this.motionTimer = setTimeout(() => {
+                        card.classList.add('is-updating');
+                        this.motionTimer = setTimeout(() => card.classList.remove('is-updating'), 300);
+                    }, 120);
+                }
+                this.mascotTimer = setTimeout(() => {
+                    if (this.mascotKey === key && mascot.classList.contains('is-visible')) return;
+                    if (mascot.classList.contains('is-visible')) {
+                        mascot.classList.remove('is-visible');
+                        this.mascotSwapTimer = setTimeout(rise, 290);
+                    } else {
+                        // Se ja estava descendo, espera a ocultacao antes de trocar o rosto.
+                        this.mascotSwapTimer = setTimeout(rise, 290);
+                    }
+                }, result.status === 'error' ? 650 : 240);
+            },
+            calculate() {
+                const e = this.elements;
+                const set = (id, value) => {e[id].textContent = value;};
+                const read = id => parseMinutes(e[id].value);
+                const day = e['day-select'].value;
+                const off = WEEKEND.has(day);
+                for (const id of TIME_IDS) {
+                    e[id].disabled = off;
+                    e[id].removeAttribute('aria-invalid');
+                }
+                const result = calculateSchedule({day, entry: read('morning-start'), lunchStart: read('morning-end'), lunchReturn: read('afternoon-start'), early: e['early-leave'].value === '' ? 0 : read('early-leave'), extra: e['late-leave'].value === '' ? 0 : read('late-leave')});
+                SoundAlert.setResult(result);
+                this.updateResultMotion(result);
+                e['res-recommended'].classList.remove('is-error');
+                set('res-title','Saída recomendada');
+                for (const id of ['res-base','res-lunch','res-worked']) set(id,'—');
+                set('res-mode',''); set('res-warning','');
+                if (result.status === 'off') {
+                    set('res-title','Jornada do dia');
+                    set('res-recommended','Folga');
+                    set('res-mode','Descanso fixo');
+                    set('res-worked','0h00');
+                    return;
+                }
+                if (result.status === 'error') {
+                    set('res-recommended','Revise');
+                    e['res-recommended'].classList.add('is-error');
+                    for (const id of result.fields) e[id].setAttribute('aria-invalid', 'true');
+                    set('res-warning',result.message);
+                    return;
+                }
+                set('res-recommended',formatTime(result.recommended));
+                set('res-base',formatTime(result.base));
+                set('res-lunch',formatDuration(result.lunch));
+                set('res-worked',formatDuration(result.worked));
+                if (result.mode === 'normal') {
+                    set('res-mode',result.advance ? 'Sugestão: 10 min antes' : 'Jornada completa');
+                } else {
+                    set('res-title','Saída calculada');
+                    set('res-mode',result.mode === 'early' ? 'Saída antecipada' : 'Hora extra');
+                }
+                set('res-warning',result.warnings.join(' '));
+            }
+        };
+        window.addEventListener('DOMContentLoaded', () => App.init());
     </script>
 </body>
 </html>
